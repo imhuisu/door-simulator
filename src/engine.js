@@ -1245,15 +1245,7 @@
         // 이미지를 실제 비율(mm→px)로 고정, 문짝 상단 기준 배치 후 클리핑.
         // 판재(panelRealH, L128 2400)보다 높으면 같은 사진을 아래로 이어 붙여 끝까지 채움
         // — 남마 없이 2500 넘는 특수제작은 프레임 높이 3000까지 가능(희수 12/8, 전엔 2400 아래가 검게 비었음)
-        var pyA = ymm * sc, pyB = (ymm + hmm) * sc;
-        for (var pk = 0; pk < 8; pk++) {
-          var pty = yInner * sc + pk * panelRealHPx;
-          if (pty >= pyB) break;
-          var pcy = Math.max(pyA, pty), pch = Math.min(pyB, pty + panelRealHPx) - pcy;
-          if (pch > 0.01)
-            shapes.push({ t:'photo', x:xmm*sc, y:pty, w:wmm*sc, h:panelRealHPx,
-                          clipY:pcy, clipH:pch, src:panelSrc });
-        }
+        realPhoto(xmm, ymm, wmm, hmm, wmm);
       } else if (panelSrc) {
         shapes.push({ t:'photo', x:xmm*sc, y:0, w:wmm*sc, h:fh*sc,
                       clipY:ymm*sc, clipH:hmm*sc, src:panelSrc });
@@ -1265,9 +1257,28 @@
       shapes.push(bdr);
     }
 
+    // 실제 비율 사진(panelRealH) — 문짝 상단 기준으로 판재 길이마다 아래·위로 이어 붙이고 이 칸만 잘라 보임.
+    // boxWmm = 사진 상자 폭: 판은 자기 폭, 틀·기둥은 문짝 폭으로 — 같은 상자라야 줄눈(결) 높이가 문짝과 맞는다
+    // (희수 12/8: 2400 넘는 문은 아래가 검게 비고, 가운데 기둥은 4mm 칸에 사진을 따로 맞춰 결이 어긋나 깨져 보였음)
+    function realPhoto(xmm, ymm, wmm, hmm, boxWmm) {
+      var pyA = ymm * sc, pyB = (ymm + hmm) * sc, y0 = yInner * sc;
+      var bw = boxWmm * sc, bx = (xmm + wmm / 2) * sc - bw / 2;
+      var k0 = Math.floor((pyA - y0) / panelRealHPx);
+      for (var pk = k0; pk < k0 + 8; pk++) {
+        var pty = y0 + pk * panelRealHPx;
+        if (pty >= pyB) break;
+        var pcy = Math.max(pyA, pty), pch = Math.min(pyB, pty + panelRealHPx) - pcy;
+        if (pch > 0.01)
+          shapes.push({ t:'photo', x:bx, y:pty, w:bw, h:panelRealHPx,
+                        clipX:xmm*sc, clipW:wmm*sc, clipY:pcy, clipH:pch, src:panelSrc });
+      }
+    }
+
     function frameFill(xmm, ymm, wmm, hmm) {
       if (wmm <= 0 || hmm <= 0) return;
-      if (panelSrc) {
+      if (panelSrc && panelRealHPx > 0 && !(tileWidthPx > 0)) {
+        realPhoto(xmm, ymm, wmm, hmm, doorWmm);
+      } else if (panelSrc) {
         shapes.push({ t:'photo', x:xmm*sc, y:0, w:wmm*sc, h:fh*sc,
                       clipY:ymm*sc, clipH:hmm*sc, src:panelSrc });
       } else {
@@ -1349,6 +1360,8 @@
         R(x0, ymm, w0, hmm, BLK);  // 유리 소대 외곽은 블랙 프레임이므로 BLK로 덮음
       } else if (panelSrc && tileWidthPx > 0) {
         shapes.push({ t:'photoTile', x:x0*sc, y:ymm*sc, w:w0*sc, h:hmm*sc, src:panelSrc, tileW:tileWidthPx });
+      } else if (panelSrc && panelRealHPx > 0) {
+        realPhoto(x0, ymm, w0, hmm, doorWmm);   // 나무 판재(L128) — 결을 문짝과 맞춤(희수 12/8)
       } else if (panelSrc) {
         shapes.push({ t:'photo', x:x0*sc, y:0, w:w0*sc, h:fh*sc, clipY:ymm*sc, clipH:hmm*sc, src:panelSrc });
       } else {
