@@ -1242,9 +1242,18 @@
       if (panelSrc && tileWidthPx > 0) {
         shapes.push({ t:'photoTile', x:xmm*sc, y:ymm*sc, w:wmm*sc, h:hmm*sc, src:panelSrc, tileW:tileWidthPx });
       } else if (panelSrc && panelRealHPx > 0) {
-        // 이미지를 실제 비율(mm→px)로 고정, 문짝 상단 기준 배치 후 클리핑
-        shapes.push({ t:'photo', x:xmm*sc, y:yInner*sc, w:wmm*sc, h:panelRealHPx,
-                      clipY:ymm*sc, clipH:hmm*sc, src:panelSrc });
+        // 이미지를 실제 비율(mm→px)로 고정, 문짝 상단 기준 배치 후 클리핑.
+        // 판재(panelRealH, L128 2400)보다 높으면 같은 사진을 아래로 이어 붙여 끝까지 채움
+        // — 남마 없이 2500 넘는 특수제작은 프레임 높이 3000까지 가능(희수 12/8, 전엔 2400 아래가 검게 비었음)
+        var pyA = ymm * sc, pyB = (ymm + hmm) * sc;
+        for (var pk = 0; pk < 8; pk++) {
+          var pty = yInner * sc + pk * panelRealHPx;
+          if (pty >= pyB) break;
+          var pcy = Math.max(pyA, pty), pch = Math.min(pyB, pty + panelRealHPx) - pcy;
+          if (pch > 0.01)
+            shapes.push({ t:'photo', x:xmm*sc, y:pty, w:wmm*sc, h:panelRealHPx,
+                          clipY:pcy, clipH:pch, src:panelSrc });
+        }
       } else if (panelSrc) {
         shapes.push({ t:'photo', x:xmm*sc, y:0, w:wmm*sc, h:fh*sc,
                       clipY:ymm*sc, clipH:hmm*sc, src:panelSrc });
