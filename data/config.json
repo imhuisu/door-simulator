@@ -3,11 +3,13 @@
   "엔토브",
   "로이도어",
   "리젠도어",
-  "나인도어"
+  "나인도어",
+  "서브도어"
  ],
  "hiddenSeries": [
   "리젠도어",
-  "나인도어"
+  "나인도어",
+  "서브도어"
  ],
  "previewHash": "9d847d2985d13787b0945ec6aa5db210cd7ebfb8145d6dd3f99c5ccd8c3fcab1",
  "glass": {
@@ -87,5 +89,13 @@
   "defaultDw": 960,
   "doorWMinus": 130,
   "doorHMinus": 161
+ },
+ "sub": {
+  "frameMM": 30,
+  "leafBorderMM": 33,
+  "keyFromEdgeMM": 105,
+  "doorWMinus": 60,
+  "doorHMinus": 60,
+  "hinge3OverH": 2300
  }
 }

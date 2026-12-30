@@ -75,6 +75,8 @@
       result = buildRegen(state, data, M, panelSrc);
     } else if (M.series === '나인도어') {
       result = buildNine(state, data, M, panelSrc);
+    } else if (M.series === '서브도어') {
+      result = buildSub(state, data, M, panelSrc);
     } else {
       result = buildRoy(state, data, M, panelSrc);
     }
@@ -2213,6 +2215,119 @@
         nSide: (sLW > 0 ? 1 : 0) + (sRW > 0 ? 1 : 0),
         fixMM: Math.round(hasFix ? Math.max(0, fh - (doorH + 161) - 5) : 0)   // 남마 판 세로 = 남마포함높이 − 세로 − 5 (엑셀 N34)
       }
+    };
+  }
+
+  function buildSub(state, data, M, panelSrc) {
+    var shapes = [];
+    var C = (data.config && data.config.sub) || {};
+    var G = {
+      fr: C.frameMM || 30,          // 프레임 보이는 폭(네 변)
+      leaf: C.leafBorderMM || 33,   // 문짝 테두리(전면 철판 = 문짝 − 66)
+      keyX: C.keyFromEdgeMM || 105, // 문짝 끝에서 손잡이 가운데 — 실물 사진(2026-12-30)에서 잰 근삿값
+      hingeH: 140, hingeW: 9        // 경첩 그림 크기 — 실물 사진 근삿값(마디 3개, 블랙)
+    };
+    var fw = clamp(state.fw, 500, 2000, 900);
+    var fh = clamp(state.fh, 1000, 3500, 2100);
+    var VW = 400, sc = VW / fw, VH = fh * sc;
+    var doorW = fw - 2 * G.fr, doorH = fh - 2 * G.fr;
+    var xD = G.fr, yD = G.fr;
+    var keyLeft = (state.hinge !== 'L');
+
+    function R(xmm, ymm, wmm, hmm, fill, stroke, sw, opacity) {
+      if (wmm <= 0 || hmm <= 0) return;
+      var s = { t:'rect', x:xmm*sc, y:ymm*sc, w:wmm*sc, h:hmm*sc, fill:fill };
+      if (stroke) { s.stroke = stroke; s.sw = sw || 1; }
+      if (opacity != null) s.opacity = opacity;
+      shapes.push(s);
+    }
+    function LN(x1, y1, x2, y2, stroke, sw, op) {
+      shapes.push({ t:'line', x1:x1*sc, y1:y1*sc, x2:x2*sc, y2:y2*sc, stroke:stroke, sw:sw, opacity:op == null ? 1 : op });
+    }
+    function PH(x, y, w, h) {
+      if (w <= 0 || h <= 0) return;
+      if (!panelSrc) { R(x, y, w, h, '#3a3d42'); return; }
+      shapes.push({ t:'photo', x:0, y:0, w:fw*sc, h:fh*sc, clipX:x*sc, clipW:w*sc, clipY:y*sc, clipH:h*sc, src:panelSrc });
+    }
+    // 둥근 네모·원(mm) — path
+    function RR(x, y, w, h, r, fill, stroke, sw, op) {
+      x *= sc; y *= sc; w *= sc; h *= sc; r = Math.min(r * sc, w / 2, h / 2);
+      var d = 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + r) +
+              'V' + (y + h - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w - r) + ' ' + (y + h) +
+              'H' + (x + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + h - r) +
+              'V' + (y + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + y + 'Z';
+      shapes.push({ t:'path', d:d, fill:fill || 'none', stroke:stroke || 'none', sw:sw == null ? 0.6 : sw, opacity:op == null ? 1 : op });
+    }
+    function CIR(cx, cy, r, fill, stroke, sw) { RR(cx - r, cy - r, 2 * r, 2 * r, r, fill, stroke, sw); }
+
+    // ── 1. 프레임: 프로파일은 항상 블랙(2026-12-30 승훈) ──
+    var BLK = '#0c0c0d', STEP = '#3a3a3e';
+    R(0, 0, fw, fh, '#1a1a1d');                                   // 바깥 면
+    var f1 = G.fr * 0.40, f2 = G.fr * 0.68;                       // 실물: 바깥 면 → 어두운 턱 → 안쪽 단
+    R(f1, f1, fw - 2 * f1, fh - 2 * f1, '#040405');               // 어두운 턱(그늘)
+    R(f2, f2, fw - 2 * f2, fh - 2 * f2, BLK);                     // 안쪽 단
+    R(f1, f1, fw - 2 * f1, fh - 2 * f1, 'none', STEP, 0.4, 0.7);
+
+    // ── 2. 문짝: 테두리(문짝바) + 전면 철판 ──
+    R(xD, yD, doorW, doorH, '#17171a');
+    R(xD, yD, doorW, doorH, 'none', STEP, 0.8);
+    var px = xD + G.leaf, py = yD + G.leaf, pw = doorW - 2 * G.leaf, ph = doorH - 2 * G.leaf;
+    PH(px, py, pw, ph);
+    var lb = G.leaf * 0.55;                                       // 문짝바 단(실물: 테두리 가운데쯤 한 줄)
+    R(xD + lb, yD + lb, doorW - 2 * lb, doorH - 2 * lb, 'none', STEP, 0.4, 0.8);
+    R(px, py, pw, ph, 'none', STEP, 0.7, 0.9);
+
+    // ── 3. 경첩 ──
+    var nH = (fh <= 2300) ? 2 : 3;
+    var hz = (nH === 2) ? [300, doorH - 300] : [300, 600, doorH - 300];
+    var hEdge = keyLeft ? (xD + doorW) : xD;
+    hz.forEach(function (z) {
+      // 실물: 문짝과 프레임 사이 틈에 서는 가는 블랙 경첩(마디 3개)
+      var hx = keyLeft ? hEdge : hEdge - G.hingeW, hy = yD + z - G.hingeH / 2;
+      R(hx, hy, G.hingeW, G.hingeH, '#2b2b2f', '#6a6a70', 0.4);
+      LN(hx, hy + G.hingeH / 3, hx + G.hingeW, hy + G.hingeH / 3, '#8a8a90', 0.4, 0.9);
+      LN(hx, hy + G.hingeH * 2 / 3, hx + G.hingeW, hy + G.hingeH * 2 / 3, '#8a8a90', 0.4, 0.9);
+    });
+
+    // ── 4. 손잡이 ──
+    var kh = parseInt(state.subKeyH, 10);
+    var keyFromBtm = (kh >= 300 && kh <= doorH - 300) ? kh : doorH / 2;   // 비우면 센터
+    var cx = keyLeft ? (xD + G.keyX) : (xD + doorW - G.keyX);
+    var cy = yD + doorH - keyFromBtm;
+    var dir = keyLeft ? 1 : -1;               // 레버가 뻗는 쪽(경첩 쪽)
+    var MET = '#c9ccd0', DRK = '#141416', EDGE = '#000000';
+    function lever(y, len) {                  // 레버: 축에서 경첩 쪽으로
+      var x0 = dir > 0 ? cx - 11 : cx - len + 11;
+      RR(x0, y - 10, len, 20, 10, MET, EDGE, 0.6);
+    }
+    var kind = state.keyId || 'sub701';
+    if (kind === 'sub타공') {
+      CIR(cx, cy, 27, '#050506', '#8a8d91', 0.8);               // 타공 Ø54 — 가정
+    } else if (kind === 'sub레버') {
+      CIR(cx, cy, 28, MET, EDGE, 0.6); lever(cy, 130);          // 레버 + 로제트
+      CIR(cx, cy + 75, 26, MET, EDGE, 0.6);                     // 실린더 로제트
+      RR(cx - 4, cy + 65, 8, 20, 3, DRK);
+    } else if (kind === 'sub푸시풀') {
+      RR(cx - 40, cy - 190, 80, 380, 12, DRK, '#55585c', 0.6);
+      RR(cx - 22, cy - 170, 44, 90, 6, '#2a2c30', '#55585c', 0.4);   // 번호판
+      RR(cx - 14, cy - 40, 28, 200, 12, MET, EDGE, 0.6);             // 푸시풀 손잡이
+    } else {                                                          // sub701: 디지털 도어록
+      // 실물 사진(2026-12-30): 은색 테 두른 검은 몸통 76×214(축 위 154 ~ 아래 60), 위쪽 번호판, 아래쪽에 은색 레버
+      RR(cx - 38, cy - 154, 76, 214, 14, DRK, MET, 1.4);
+      RR(cx - 30, cy - 127, 60, 78, 3, '#050506', '#3a3c40', 0.4);   // 번호판(터치 화면)
+      LN(cx - 14, cy - 44, cx - 3, cy - 44, MET, 0.5, 0.9); LN(cx + 3, cy - 44, cx + 14, cy - 44, MET, 0.5, 0.9);
+      RR(cx - 9, cy - 34, 18, 14, 3, 'none', MET, 0.5, 0.9);          // 카드 표시
+      var lx0 = dir > 0 ? cx - 26 : cx - 96;
+      RR(lx0, cy - 12, 122, 24, 4, MET, EDGE, 0.6);                   // 레버: 몸통 안쪽에서 경첩 쪽으로
+    }
+
+    // ── 5. 외곽 ──
+    shapes.push({ t:'rect', x:0, y:0, w:VW, h:VH, fill:'none', stroke:'#000000', sw:1.5 });
+
+    return {
+      width: VW, height: VH, shapes: shapes,
+      meta: { doorW: Math.round(doorW), doorH: Math.round(doorH), frameW: Math.round(fw), frameH: Math.round(fh),
+              sideW: 0, nSide: 0, fixMM: 0, hinges: nH, keyFromBtm: Math.round(keyFromBtm) }
     };
   }
 

@@ -206,13 +206,13 @@ body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans KR',sans-s
         <div class="dims">
           <div class="nb"><label>프레임 가로</label><input id="fw" type="number" value="1300"></div>
           <div class="nb"><label>프레임 세로</label><input id="fh" type="number" value="2300"></div>
-          <div class="nb"><label>문 가로</label><input id="dw" type="number" value="950"></div>
+          <div class="nb" id="dwRow"><label>문 가로</label><input id="dw" type="number" value="950"></div>
           <div class="nb" id="dhRow" style="display:none"><label>문 세로</label><input id="dh" type="number" value="2100"></div>
         </div>
         <div class="meta" id="meta"></div>
       </div>
 
-      <div class="sec">
+      <div class="sec" id="sideSec">
         <div class="sec-label">④ 사이드픽스(소대)</div>
         <div class="toggle4" id="sideBtnRow">
           <button class="btn" id="sideNoneBtn" onclick="setSideNone()">없음</button>
@@ -233,7 +233,7 @@ body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans KR',sans-s
         <div class="toggle" id="hingeT"></div>
       </div>
 
-      <div class="sec">
+      <div class="sec" id="fixSec">
         <div class="sec-label">⑥ 상부픽스(남마)</div>
         <div class="toggle2">
           <button class="btn" id="fixNoneBtn" onclick="setFix(false)">없음</button>
@@ -250,6 +250,9 @@ body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans KR',sans-s
         <div id="keyT"></div>
         <div class="dims" id="handleRow" style="display:none;margin-top:8px">
           <div class="nb"><label>손잡이 길이 mm</label><input id="handleMM" type="number" value="1700"></div>
+        </div>
+        <div class="dims" id="subKeyRow" style="display:none;margin-top:8px">
+          <div class="nb"><label>손잡이 높이 mm (비우면 센터)</label><input id="subKeyH" type="number" value="" placeholder="센터"></div>
         </div>
       </div>
 
@@ -329,7 +332,7 @@ body{background:var(--bg);color:var(--txt);font-family:'IBM Plex Sans KR',sans-s
 </div>
 
 
-<script src="src/engine.js?v=2"></script>
+<script src="src/engine.js?v=5"></script>
 <script src="src/svg-renderer.js?v=5"></script>
 <script>
 var DATA = {}, state = {};
@@ -631,6 +634,13 @@ function buildFixUI() {
 function buildAll() {
   var m = findModel(state.model);
 
+  // 서브도어: 소대·남마·문 가로 칸을 숨기고 손잡이 높이 칸을 보인다(2026-12-30 승훈)
+  var isSub = (state.product === '서브도어');
+  document.getElementById('sideSec').style.display = isSub ? 'none' : '';
+  document.getElementById('fixSec').style.display = isSub ? 'none' : '';
+  document.getElementById('dwRow').style.display = isSub ? 'none' : '';
+  document.getElementById('subKeyRow').style.display = isSub ? 'grid' : 'none';
+
   // 제품군
   var st = document.getElementById('seriesT'); st.innerHTML = '';
   DATA.config.series.forEach(function(s){
@@ -638,7 +648,7 @@ function buildAll() {
     if (!PD_PREVIEW && (DATA.config.hiddenSeries || []).indexOf(s) >= 0) return;
     var b = document.createElement('button');
     b.className = 'series-btn' + (state.product === s ? ' on' : '');
-    b.innerHTML = s + '<small>' + ({'엔토브':'Entove','리젠도어':'Regen Door','나인도어':'Nine Door'}[s] || 'Loy Door') + '</small>';
+    b.innerHTML = s + '<small>' + ({'엔토브':'Entove','리젠도어':'Regen Door','나인도어':'Nine Door','서브도어':'Sub Door'}[s] || 'Loy Door') + '</small>';
     b.onclick = function(){
       var prevProduct = state.product;
       state.product = s;
@@ -650,6 +660,15 @@ function buildAll() {
       if (defDw(prevProduct) !== defDw(s) && state.dw === defDw(prevProduct)) {
         state.dw = defDw(s);
         document.getElementById('dw').value = state.dw;
+      }
+      // 서브도어: 문 한 짝뿐 — 유리·남마 없음, 기본 크기 900×2100(다른 제품군으로 돌아가면 1300×2300)(2026-12-30 승훈)
+      var setWH = function(w, h){ state.fw = w; state.fh = h; document.getElementById('fw').value = w; document.getElementById('fh').value = h; };
+      if (s === '서브도어' && prevProduct !== '서브도어') {
+        state.glass = 0; state.fix = false; state.sideType = 'fix';
+        if (state.fw === 1300 && state.fh === 2300) setWH(900, 2100);
+        buildSideUI(); buildFixUI();
+      } else if (s !== '서브도어' && prevProduct === '서브도어') {
+        if (state.fw === 900 && state.fh === 2100) setWH(1300, 2300);
       }
       buildAll(); render();
     };
@@ -969,7 +988,8 @@ function render() {
     document.getElementById('meta').innerHTML =
       '문 ' + me.doorW + '×' + me.doorH + 'mm'
       + (me.nSide > 0 ? ' · 소대 ' + me.nSide + '개×' + me.sideW + 'mm' : '')
-      + (me.fixMM ? ' · 남마 ' + me.fixMM + 'mm' : '');
+      + (me.fixMM ? ' · 남마 ' + me.fixMM + 'mm' : '')
+      + (me.hinges ? ' · 경첩 ' + me.hinges + '개 · 손잡이 높이 ' + me.keyFromBtm + 'mm' : '');
     document.getElementById('stageDim').textContent =
       '프레임 ' + me.frameW + '×' + me.frameH + '  문 ' + me.doorW + '×' + me.doorH + ' (mm)';
     // Fallback: if canvas failed, any remaining HTTP-URL <image> gets a repaint after decode
@@ -1013,7 +1033,7 @@ function render() {
 }
 
 var renderTimer = null;
-['fw','fh','dw','dh','handleMM'].forEach(function(id){
+['fw','fh','dw','dh','handleMM','subKeyH'].forEach(function(id){
   document.getElementById(id).addEventListener('input', function(e){
     state[id] = parseInt(e.target.value) || 0;
     clearTimeout(renderTimer);

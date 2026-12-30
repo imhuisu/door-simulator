@@ -20,5 +20,29 @@
   "image": "/ref/digitalkey/%ED%95%98%EC%9D%B4%EC%9B%90%EA%B3%A8%EB%93%9C.png",
   "w": 90,
   "h": 345
+ },
+ {
+  "id": "sub701",
+  "name": "701 도어록",
+  "series": "서브도어",
+  "image": "/ref/digitalkey/sub_701.svg"
+ },
+ {
+  "id": "sub푸시풀",
+  "name": "푸시풀",
+  "series": "서브도어",
+  "image": "/ref/digitalkey/sub_pushpull.svg"
+ },
+ {
+  "id": "sub레버",
+  "name": "방화문레버키",
+  "series": "서브도어",
+  "image": "/ref/digitalkey/sub_lever.svg"
+ },
+ {
+  "id": "sub타공",
+  "name": "타공",
+  "series": "서브도어",
+  "image": "/ref/digitalkey/sub_hole.svg"
  }
 ]

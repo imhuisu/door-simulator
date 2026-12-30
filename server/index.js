@@ -156,7 +156,7 @@ function handleRequest(req, res) {
       if (err) { res.writeHead(404); res.end('Not found'); return; }
       const ext = path.extname(abs).toLowerCase();
       res.writeHead(200, {
-        'Content-Type': ext === '.png' ? 'image/png' : 'image/jpeg',
+        'Content-Type': ext === '.png' ? 'image/png' : (ext === '.svg' ? 'image/svg+xml' : 'image/jpeg'),
         'Cache-Control': 'no-store'
       });
       res.end(buf);
